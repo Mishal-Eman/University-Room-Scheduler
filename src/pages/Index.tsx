@@ -4,8 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import Layout from "@/components/layout/Layout";
 import { useAuth } from "@/hooks/useAuth";
-import Logo from "@/components/layout/Logo";
-import { CalendarRange, Building, BookOpen, Search, Radar, Gauge, Zap, Lightbulb, Users } from "lucide-react";
+import { CalendarRange, Building, BookOpen, Search, Radar, Gauge, Zap, Lightbulb, Users, ArrowRight } from "lucide-react";
 
 const Index = () => {
   const { user } = useAuth();
@@ -25,64 +24,83 @@ const Index = () => {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-umgreen-dark via-umgreen to-umgreen-light text-white py-16 md:py-24">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-umgold/20 blur-3xl" />
-        <div className="absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
-        <div className="container mx-auto px-6 relative grid items-center gap-12 lg:grid-cols-2">
-          <div>
-            <span className="mb-6 inline-block rounded-xl bg-white px-4 py-2 shadow-card">
-              <Logo className="h-12" />
+      <section className="relative overflow-hidden bg-umgreen-dark text-white">
+        {/* background: layered gradient, soft grid and the university seal as a watermark */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#073d22] via-umgreen to-[#1a9a5a]" />
+        <div
+          className="absolute inset-0 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+            maskImage: "linear-gradient(to bottom, black, transparent 85%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black, transparent 85%)",
+          }}
+        />
+        <img src="/logo-mark.png" alt="" aria-hidden className="pointer-events-none absolute -right-20 top-1/2 hidden h-[620px] w-[620px] -translate-y-1/2 opacity-[0.09] lg:block" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/25 to-transparent" />
+
+        <div className="container relative mx-auto px-6 pb-36 pt-16 md:pb-44 md:pt-24">
+          <div className="max-w-3xl">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-sm font-medium text-white/90 backdrop-blur">
+              <span className="h-2 w-2 rounded-full bg-umgold" />
+              Universitas Muhammadiyah Surabaya
             </span>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 font-heading leading-tight">
-              Room Scheduler <span className="text-umgold">&amp; Smart Classrooms</span>
+            <h1 className="font-heading text-4xl font-bold leading-[1.1] md:text-6xl">
+              Book a classroom.
+              <br />
+              <span className="text-umgold">Save the energy.</span>
             </h1>
-            <div className="mb-6 h-1 w-24 rounded-full bg-umgold" />
-            <p className="text-lg md:text-xl mb-8 text-white/90 max-w-xl">
-              Book classrooms at Universitas Muhammadiyah Surabaya and save energy: lights and AC follow who is really in the room.
+            <p className="mt-6 max-w-xl text-lg text-white/85 md:text-xl">
+              One place to reserve rooms for your classes, where the lights and air conditioning follow who is really in the room.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link to="/login">
-                <Button size="lg" className="bg-umgold text-umgreen-dark font-semibold hover:bg-umgold-light btn-hover shadow-glow">
-                  Log In
+                <Button size="lg" className="w-full bg-umgold font-semibold text-umgreen-dark shadow-glow hover:bg-umgold-light sm:w-auto">
+                  Log in <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
               <Link to="/register">
-                <Button size="lg" variant="outline" className="bg-transparent text-white border-white/70 hover:bg-white hover:text-umgreen btn-hover">
-                  Register
+                <Button size="lg" variant="outline" className="w-full border-white/60 bg-transparent text-white hover:bg-white hover:text-umgreen sm:w-auto">
+                  Create lecturer account
                 </Button>
               </Link>
-            </div>
-          </div>
-
-          {/* Decorative preview of a smart room card */}
-          <div className="hidden lg:block">
-            <div className="mx-auto max-w-sm rounded-2xl bg-white p-6 text-foreground shadow-card rotate-1">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-heading text-2xl font-semibold">Room 404</p>
-                  <p className="text-sm text-muted-foreground">Main Building, floor 4</p>
-                </div>
-                <span className="rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">ONLINE</span>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <span className="rounded-full border border-green-200 bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">OCCUPIED</span>
-                <span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">BOOKED</span>
-              </div>
-              <div className="mt-4 divide-y text-sm">
-                {[[Users, "Presence", "Detected"], [Lightbulb, "Lighting", "ON"], [Zap, "Auto shutdown", "after 10 min empty"]].map(([Icon, l, v]: any) => (
-                  <div key={l} className="flex items-center justify-between py-2">
-                    <span className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" />{l}</span>
-                    <span className="font-medium">{v}</span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Action tiles overlapping the hero, like the UMSURA home page */}
+      <section className="relative z-10 -mt-24 md:-mt-28">
+        <div className="container mx-auto px-6">
+          <div className="grid overflow-hidden rounded-2xl bg-umgreen shadow-card ring-1 ring-black/5 md:grid-cols-3">
+            {[
+              { to: "/login", icon: CalendarRange, title: "Book a room", text: "Choose a building, room and time slot in a few taps." },
+              { to: "/register", icon: Users, title: "New lecturer", text: "Create an account and start booking right away." },
+              { to: "/login", icon: Radar, title: "Smart room control", text: "Admins monitor presence, lighting and devices live." },
+            ].map(({ to, icon: Icon, title, text }, i) => (
+              <Link
+                key={title}
+                to={to}
+                className={`group relative flex flex-col gap-2 p-6 text-white transition-colors hover:bg-umgreen-dark ${i > 0 ? "md:border-l border-t md:border-t-0 border-white/15" : ""}`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="font-heading text-xl font-semibold leading-snug">{title}</h3>
+                  <Icon className="h-9 w-9 shrink-0 text-umgold" />
+                </div>
+                <p className="text-sm text-white/80">{text}</p>
+                <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-umgold">
+                  Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            ))}
+            <div className="col-span-full h-1.5 bg-umgold" />
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
-      <section className="py-16 md:py-24 bg-umgreen-50">
+      <section className="mt-14 py-16 md:py-24 bg-umgreen-50">
         <div className="container mx-auto px-6">
           <h2 className="text-3xl md:text-4xl font-bold text-center mb-3 font-heading text-umgreen">
             Simplify Classroom Management

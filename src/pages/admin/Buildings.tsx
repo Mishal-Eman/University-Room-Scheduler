@@ -91,7 +91,7 @@ const AdminBuildings = () => {
           
           <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Button className="bg-umgreen hover:bg-umgreen-light text-white">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Building
               </Button>
@@ -134,7 +134,7 @@ const AdminBuildings = () => {
                   <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                  <Button type="submit" className="bg-umgreen hover:bg-umgreen-light">
                     Create Building
                   </Button>
                 </div>
@@ -148,7 +148,7 @@ const AdminBuildings = () => {
             <input
               type="text"
               placeholder="Search buildings..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-umgreen dark:bg-gray-800 dark:border-gray-700 dark:text-white"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -253,7 +253,7 @@ const AdminBuildings = () => {
                 <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+                <Button type="submit" className="bg-umgreen hover:bg-umgreen-light">
                   Save Changes
                 </Button>
               </div>

@@ -18,7 +18,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Check if we should use mock data (default to true if not set)
-const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA !== 'false';
+const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === 'true';
 
 // Mock users for demonstration when not using the backend
 const MOCK_USERS: User[] = [
@@ -196,6 +196,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setIsLoading(false);
     }
   };
+
+  // The API client fires this when the server says the token is expired or no longer valid
+  useEffect(() => {
+    const onAuthError = (e: Event) => {
+      if (localStorage.getItem('token')) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('umUser');
+        setUser(null);
+        toast.error((e as CustomEvent).detail === 'Access denied' ? 'Your session no longer has access. Please sign in again.' : 'Session expired. Please sign in again.');
+      }
+    };
+    window.addEventListener('auth-error', onAuthError);
+    return () => window.removeEventListener('auth-error', onAuthError);
+  }, []);
 
   const logout = async (): Promise<void> => {
     setIsLoading(true);

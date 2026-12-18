@@ -53,15 +53,17 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
-				umblue: {
-					DEFAULT: '#002e6d',
-					light: '#0056b3',
-					dark: '#001f49',
+				umgreen: {
+					DEFAULT: '#0e7540',
+					light: '#148649',
+					dark: '#0a5a31',
+					50: '#eef6f1',
+					100: '#d6eadd',
 				},
 				umgold: {
-					DEFAULT: '#FFD700',
-					light: '#FFE866',
-					dark: '#CCA700',
+					DEFAULT: '#e8b414',
+					light: '#f3cb4d',
+					dark: '#b88a00',
 				},
 			},
 			borderRadius: {
@@ -81,12 +83,16 @@ export default {
 				'pulse-glow': {
 					'0%, 100%': { 
 						opacity: '1',
-						boxShadow: '0 0 0 0 rgba(255, 215, 0, 0.4)'
+						boxShadow: '0 0 0 0 rgba(232, 180, 20, 0.4)'
 					},
 					'50%': { 
 						opacity: '0.8',
-						boxShadow: '0 0 0 10px rgba(255, 215, 0, 0)'
+						boxShadow: '0 0 0 10px rgba(232, 180, 20, 0)'
 					}
+				},
+				'fade-in-up': {
+					from: { opacity: '0', transform: 'translateY(8px)' },
+					to: { opacity: '1', transform: 'translateY(0)' }
 				},
 				'float': {
 					'0%, 100%': { transform: 'translateY(0)' },
@@ -97,6 +103,7 @@ export default {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'pulse-glow': 'pulse-glow 2s infinite',
+				'fade-in-up': 'fade-in-up 0.35s ease-out both',
 				'float': 'float 3s ease-in-out infinite'
 			},
 			fontFamily: {
@@ -104,9 +111,9 @@ export default {
 				heading: ['Poppins', 'sans-serif'],
 			},
 			boxShadow: {
-				'soft': '0 2px 10px rgba(0, 46, 109, 0.05)',
-				'card': '0 4px 20px rgba(0, 46, 109, 0.1)',
-				'glow': '0 0 15px rgba(255, 215, 0, 0.5)'
+				'soft': '0 2px 10px rgba(14, 117, 64, 0.06)',
+				'card': '0 4px 20px rgba(14, 117, 64, 0.12)',
+				'glow': '0 0 15px rgba(232, 180, 20, 0.5)'
 			}
 		}
 	},
@@ -117,7 +124,7 @@ export default {
 				'.scrollbar-thin': {
 					'scrollbarWidth': 'thin',
 				},
-				'.scrollbar-thumb-umblue': {
+				'.scrollbar-thumb-umgreen': {
 					'&::-webkit-scrollbar-thumb': {
 						'backgroundColor': '#002e6d',
 					},

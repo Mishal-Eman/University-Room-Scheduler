@@ -82,7 +82,7 @@ const Users: React.FC = () => {
   const { toast: legacyToast } = useToast();
   
   // Get API URL from environment
-  const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA !== 'false';
+  const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === 'true';
   
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
@@ -187,7 +187,7 @@ const Users: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-gray-900 mb-4 md:mb-0">User Management</h1>
           <Button 
-            className="bg-umblue hover:bg-umblue-light"
+            className="bg-umgreen hover:bg-umgreen-light"
             onClick={() => setIsAddUserModalOpen(true)}
           >
             <UserPlus className="mr-2 h-4 w-4" />
@@ -240,7 +240,7 @@ const Users: React.FC = () => {
                           <div className="flex items-center gap-3">
                             <Avatar>
                               <AvatarImage src={user.avatar} alt={user.name} />
-                              <AvatarFallback className="bg-umblue text-white">
+                              <AvatarFallback className="bg-umgreen text-white">
                                 {user.name?.substring(0, 2).toUpperCase() || 'U'}
                               </AvatarFallback>
                             </Avatar>

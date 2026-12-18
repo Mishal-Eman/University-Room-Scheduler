@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import Layout from "@/components/layout/Layout";
 import Logo from "@/components/layout/Logo";
+import { UserPlus } from "lucide-react";
 import LoadingSpinner from "@/components/ui/loading-spinner";
 import { 
   Select, 
@@ -27,8 +28,8 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 
-// Admin code for registration - in production this would be securely stored
-const ADMIN_CODE = "admin123"; 
+// Public registration creates teacher accounts only. Admins are created by an existing admin (Users page).
+
 
 const registerSchema = z
   .object({
@@ -36,26 +37,11 @@ const registerSchema = z
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string(),
-    role: z.enum(["teacher", "admin"]),
-    adminCode: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
     path: ["confirmPassword"],
-  })
-  .refine(
-    (data) => {
-      // If role is admin, admin code must be provided and correct
-      if (data.role === "admin") {
-        return data.adminCode === ADMIN_CODE;
-      }
-      return true;
-    },
-    {
-      message: "Invalid admin code",
-      path: ["adminCode"],
-    }
-  );
+  });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
@@ -63,7 +49,6 @@ const Register: React.FC = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showAdminCode, setShowAdminCode] = useState(false);
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -72,24 +57,16 @@ const Register: React.FC = () => {
       email: "",
       password: "",
       confirmPassword: "",
-      role: "teacher",
-      adminCode: "",
     },
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
     try {
       setIsSubmitting(true);
-      await register(data.name, data.email, data.password, data.role);
+      await register(data.name, data.email, data.password);
       
-      // Redirect based on role
-      if (data.role === "admin") {
-        navigate("/admin/dashboard");
-        toast.success("Admin account created successfully!");
-      } else {
-        navigate("/dashboard");
-        toast.success("Teacher account created successfully!");
-      }
+      navigate("/dashboard");
+      toast.success("Account created successfully!");
     } catch (error) {
       console.error("Registration error:", error);
       // Toast is already shown in the useAuth hook
@@ -98,30 +75,21 @@ const Register: React.FC = () => {
     }
   };
 
-  const handleRoleChange = (role: string) => {
-    form.setValue("role", role as "teacher" | "admin");
-    setShowAdminCode(role === "admin");
-    
-    if (role !== "admin") {
-      form.setValue("adminCode", "");
-    }
-  };
-
   return (
     <Layout hideFooter>
-      <div className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-gray-100">
+      <div className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-umgreen-50 to-umgreen-100/60">
         <div className="w-full max-w-md space-y-8">
           <div className="flex flex-col items-center justify-center text-center">
-            <Logo className="h-20 w-20" />
-            <h1 className="mt-6 text-3xl font-bold tracking-tight text-umblue">
-              Create your account
-            </h1>
-            <p className="mt-2 text-sm text-gray-600">
-              Join UM Surabaya Room Scheduler
-            </p>
+            <Logo className="h-16" />
           </div>
 
-          <div className="mt-8 bg-white px-6 py-8 shadow-card rounded-xl border border-border">
+          <div className="mt-6 overflow-hidden bg-white px-6 pb-8 pt-0 shadow-card rounded-xl border border-border">
+            <div className="-mx-6 mb-6 bg-gradient-to-r from-umgreen to-umgreen-light px-6 py-5 text-white border-b-4 border-umgold">
+              <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+                <UserPlus className="h-5 w-5 text-umgold" /> Create your account
+              </h1>
+              <p className="mt-1 text-sm text-white/90">Lecturer accounts for booking classrooms.</p>
+            </div>
             <Form {...form}>
               <form
                 className="space-y-6"
@@ -164,51 +132,6 @@ const Register: React.FC = () => {
 
                 <FormField
                   control={form.control}
-                  name="role"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Role</FormLabel>
-                      <Select 
-                        onValueChange={handleRoleChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select your role" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="teacher">Teacher</SelectItem>
-                          <SelectItem value="admin">Administrator</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {showAdminCode && (
-                  <FormField
-                    control={form.control}
-                    name="adminCode"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Admin Code</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter admin code"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-
-                <FormField
-                  control={form.control}
                   name="password"
                   render={({ field }) => (
                     <FormItem>
@@ -245,7 +168,7 @@ const Register: React.FC = () => {
 
                 <Button
                   type="submit"
-                  className="w-full bg-umblue hover:bg-umblue-light btn-hover"
+                  className="w-full bg-umgreen hover:bg-umgreen-light btn-hover"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" /> : "Register"}
@@ -256,7 +179,7 @@ const Register: React.FC = () => {
                     <span>Already have an account? </span>
                     <Link
                       to="/login"
-                      className="text-umblue hover:text-umblue-light font-medium"
+                      className="text-umgreen hover:text-umgreen-light font-medium"
                     >
                       Sign in
                     </Link>

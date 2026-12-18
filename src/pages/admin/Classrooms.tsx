@@ -268,7 +268,7 @@ const Classrooms: React.FC = () => {
           <div className="mt-4 md:mt-0">
             <Button
               onClick={() => setIsAddDialogOpen(true)}
-              className="bg-umblue hover:bg-umblue-light btn-hover"
+              className="bg-umgreen hover:bg-umgreen-light btn-hover"
               disabled={buildings.length === 0}
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -286,7 +286,7 @@ const Classrooms: React.FC = () => {
                 <input
                   type="text"
                   placeholder="Search classrooms..."
-                  className="w-full pl-9 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-umblue focus:border-transparent"
+                  className="w-full pl-9 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-umgreen focus:border-transparent"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -327,7 +327,7 @@ const Classrooms: React.FC = () => {
                   You need to create at least one building before adding classrooms.
                 </p>
                 <Button
-                  className="mt-4 bg-umblue hover:bg-umblue-light"
+                  className="mt-4 bg-umgreen hover:bg-umgreen-light"
                   onClick={() => window.location.href = "/admin/buildings"}
                 >
                   Manage Buildings
@@ -420,7 +420,7 @@ const Classrooms: React.FC = () => {
                     : "Add your first classroom to get started."}
                 </p>
                 <Button
-                  className="mt-4 bg-umblue hover:bg-umblue-light"
+                  className="mt-4 bg-umgreen hover:bg-umgreen-light"
                   onClick={() => setIsAddDialogOpen(true)}
                   disabled={buildings.length === 0}
                 >
@@ -571,7 +571,7 @@ const Classrooms: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-umblue hover:bg-umblue-light"
+                  className="bg-umgreen hover:bg-umgreen-light"
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" /> : "Add Classroom"}
                 </Button>
@@ -720,7 +720,7 @@ const Classrooms: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-umblue hover:bg-umblue-light"
+                  className="bg-umgreen hover:bg-umgreen-light"
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" /> : "Update Classroom"}
                 </Button>

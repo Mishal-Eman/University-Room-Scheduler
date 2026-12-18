@@ -1,18 +1,18 @@
-
 import React from "react";
 
 interface LogoProps {
   className?: string;
+  /** "full" = seal + UMSURA wordmark, "mark" = seal only */
+  variant?: "full" | "mark";
 }
 
-const Logo: React.FC<LogoProps> = ({ className = "h-8 w-auto" }) => {
-  return (
-    <div className={`${className} flex items-center justify-center overflow-hidden`}>
-      <div className="w-full h-full flex items-center justify-center bg-umblue rounded-lg">
-        <span className="font-heading font-bold text-white">UM</span>
-      </div>
-    </div>
-  );
-};
+const Logo: React.FC<LogoProps> = ({ className = "h-10", variant = "full" }) => (
+  <img
+    src={variant === "full" ? "/logo.png" : "/logo-mark.png"}
+    alt="Universitas Muhammadiyah Surabaya"
+    className={`${className} w-auto object-contain select-none`}
+    draggable={false}
+  />
+);
 
 export default Logo;

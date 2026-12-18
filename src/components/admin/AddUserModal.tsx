@@ -190,7 +190,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
             
             <Button 
               type="submit" 
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-umgreen hover:bg-umgreen-light"
               disabled={isSubmitting}
             >
               {isSubmitting ? "Creating..." : "Create User"}

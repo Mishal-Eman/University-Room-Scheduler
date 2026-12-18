@@ -1,179 +1,18 @@
 import { useState, useEffect } from "react";
 import { Building, Classroom } from "@/utils/types";
-import { mockBuildings, mockClassrooms, generateUniqueId, getCurrentTimestamp } from "@/utils/mockData";
+import realApi from "@/utils/api";
 import { toast } from "sonner";
 
-// Mock API for buildings
+// Real API adapter (talks to the Express/SQLite backend)
 const api = {
-  getBuildings: async (): Promise<Building[]> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve([...mockBuildings]);
-      }, 500);
-    });
-  },
-  
-  createBuilding: async (buildingData: Partial<Building>): Promise<Building> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const newBuilding: Building = {
-          id: generateUniqueId(),
-          name: buildingData.name || "",
-          location: "",  // Set empty location since we're not using it
-          description: buildingData.description || "",
-          floors: buildingData.floors || 1,
-          createdAt: getCurrentTimestamp(),
-          updatedAt: getCurrentTimestamp(),
-        };
-        
-        // In a real app, this would be an API call that updates the database
-        mockBuildings.push(newBuilding);
-        
-        resolve(newBuilding);
-      }, 500);
-    });
-  },
-  
-  updateBuilding: async (id: string, buildingData: Partial<Building>): Promise<Building> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const index = mockBuildings.findIndex((building) => building.id === id);
-        if (index >= 0) {
-          const updatedBuilding = {
-            ...mockBuildings[index],
-            ...buildingData,
-            updatedAt: getCurrentTimestamp(),
-          };
-          
-          // Update in the mock data
-          mockBuildings[index] = updatedBuilding;
-          
-          resolve(updatedBuilding);
-        } else {
-          reject(new Error("Building not found"));
-        }
-      }, 500);
-    });
-  },
-  
-  deleteBuilding: async (id: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const index = mockBuildings.findIndex((building) => building.id === id);
-        
-        if (index >= 0) {
-          // Check if there are classrooms in this building
-          const hasClassrooms = mockClassrooms.some((classroom) => classroom.buildingId === id);
-          
-          if (hasClassrooms) {
-            reject(new Error("Cannot delete building with existing classrooms"));
-            return;
-          }
-          
-          // Remove from the mock data
-          mockBuildings.splice(index, 1);
-          
-          resolve();
-        } else {
-          reject(new Error("Building not found"));
-        }
-      }, 500);
-    });
-  },
-  
-  getClassrooms: async (buildingId?: string): Promise<Classroom[]> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        let filteredClassrooms = [...mockClassrooms];
-        
-        if (buildingId) {
-          filteredClassrooms = filteredClassrooms.filter(
-            (classroom) => classroom.buildingId === buildingId
-          );
-        }
-        
-        resolve(filteredClassrooms);
-      }, 500);
-    });
-  },
-  
-  createClassroom: async (classroomData: Partial<Classroom>): Promise<Classroom> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        // Validate that the building exists
-        const buildingExists = mockBuildings.some(
-          (building) => building.id === classroomData.buildingId
-        );
-        
-        if (!buildingExists) {
-          reject(new Error("Building not found"));
-          return;
-        }
-        
-        const newClassroom: Classroom = {
-          id: generateUniqueId(),
-          buildingId: classroomData.buildingId || "",
-          name: classroomData.name || "",
-          capacity: classroomData.capacity || 0,
-          floor: classroomData.floor || 1,
-          hasProjector: classroomData.hasProjector || false,
-          hasAC: classroomData.hasAC || false,
-          isComputerLab: classroomData.isComputerLab || false,
-          description: classroomData.description || "",
-          createdAt: getCurrentTimestamp(),
-          updatedAt: getCurrentTimestamp(),
-        };
-        
-        // In a real app, this would be an API call that updates the database
-        mockClassrooms.push(newClassroom);
-        
-        resolve(newClassroom);
-      }, 500);
-    });
-  },
-  
-  updateClassroom: async (id: string, classroomData: Partial<Classroom>): Promise<Classroom> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const index = mockClassrooms.findIndex((classroom) => classroom.id === id);
-        
-        if (index >= 0) {
-          const updatedClassroom = {
-            ...mockClassrooms[index],
-            ...classroomData,
-            updatedAt: getCurrentTimestamp(),
-          };
-          
-          // Update in the mock data
-          mockClassrooms[index] = updatedClassroom;
-          
-          resolve(updatedClassroom);
-        } else {
-          reject(new Error("Classroom not found"));
-        }
-      }, 500);
-    });
-  },
-  
-  deleteClassroom: async (id: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const index = mockClassrooms.findIndex((classroom) => classroom.id === id);
-        
-        if (index >= 0) {
-          // In a real app, you would check if there are bookings for this classroom
-          // and either prevent deletion or cascade delete the bookings
-          
-          // Remove from the mock data
-          mockClassrooms.splice(index, 1);
-          
-          resolve();
-        } else {
-          reject(new Error("Classroom not found"));
-        }
-      }, 500);
-    });
-  },
+  getBuildings: () => realApi.buildings.getAll(),
+  createBuilding: (d: Partial<Building>) => realApi.buildings.create(d),
+  updateBuilding: (id: string, d: Partial<Building>) => realApi.buildings.update(id, d),
+  deleteBuilding: (id: string) => realApi.buildings.delete(id),
+  getClassrooms: (buildingId?: string) => realApi.classrooms.getAll(buildingId),
+  createClassroom: (d: Partial<Classroom>) => realApi.classrooms.create(d),
+  updateClassroom: (id: string, d: Partial<Classroom>) => realApi.classrooms.update(id, d),
+  deleteClassroom: (id: string) => realApi.classrooms.delete(id),
 };
 
 export function useBuildings() {
@@ -209,9 +48,9 @@ export function useBuildings() {
       setBuildings((prev) => [...prev, newBuilding]);
       toast.success("Building created successfully");
       return newBuilding;
-    } catch (err) {
-      setError("Failed to create building");
-      toast.error("Failed to create building");
+    } catch (err: any) {
+      setError(err.message || "Failed to create building");
+      toast.error(err.message || "Failed to create building");
       console.error(err);
       throw err;
     } finally {
@@ -328,9 +167,9 @@ export function useBuildings() {
       await api.deleteClassroom(id);
       setClassrooms((prev) => prev.filter((classroom) => classroom.id !== id));
       toast.success("Classroom deleted successfully");
-    } catch (err) {
-      setError("Failed to delete classroom");
-      toast.error("Failed to delete classroom");
+    } catch (err: any) {
+      setError(err.message || "Failed to delete classroom");
+      toast.error(err.message || "Failed to delete classroom");
       console.error(err);
       throw err;
     } finally {

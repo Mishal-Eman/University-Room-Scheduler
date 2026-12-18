@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import Layout from "@/components/layout/Layout";
 import Logo from "@/components/layout/Logo";
+import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import LoadingSpinner from "@/components/ui/loading-spinner";
 
@@ -73,19 +74,19 @@ const Login: React.FC = () => {
 
   return (
     <Layout hideFooter>
-      <div className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-gray-100">
+      <div className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-umgreen-50 to-umgreen-100/60">
         <div className="w-full max-w-md space-y-8">
           <div className="flex flex-col items-center justify-center text-center">
-            <Logo className="h-20 w-20" />
-            <h1 className="mt-6 text-3xl font-bold tracking-tight text-umblue">
-              Sign in to your account
-            </h1>
-            <p className="mt-2 text-sm text-gray-600">
-              Access the UM Surabaya Room Scheduler
-            </p>
+            <Logo className="h-16" />
           </div>
 
-          <div className="mt-8 bg-white px-6 py-8 shadow-card rounded-xl border border-border">
+          <div className="mt-6 overflow-hidden bg-white px-6 pb-8 pt-0 shadow-card rounded-xl border border-border">
+            <div className="-mx-6 mb-6 bg-gradient-to-r from-umgreen to-umgreen-light px-6 py-5 text-white border-b-4 border-umgold">
+              <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+                <Lock className="h-5 w-5 text-umgold" /> Sign in
+              </h1>
+              <p className="mt-1 text-sm text-white/90">Use your Room Scheduler account to continue.</p>
+            </div>
             <Form {...form}>
               <form
                 className="space-y-6"
@@ -129,7 +130,7 @@ const Login: React.FC = () => {
 
                 <Button
                   type="submit"
-                  className="w-full bg-umblue hover:bg-umblue-light btn-hover"
+                  className="w-full bg-umgreen hover:bg-umgreen-light btn-hover"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" /> : "Sign in"}
@@ -137,6 +138,7 @@ const Login: React.FC = () => {
               </form>
             </Form>
 
+            {import.meta.env.VITE_SHOW_DEMO_LOGIN === "true" && (
             <div className="mt-6">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
@@ -170,13 +172,14 @@ const Login: React.FC = () => {
                 </Button>
               </div>
             </div>
+            )}
 
             <div className="mt-6 text-center text-sm">
               <div className="mt-2">
                 <span>Don't have an account? </span>
                 <Link
                   to="/register"
-                  className="text-umblue hover:text-umblue-light font-medium"
+                  className="text-umgreen hover:text-umgreen-light font-medium"
                 >
                   Sign up
                 </Link>

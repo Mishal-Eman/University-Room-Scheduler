@@ -27,6 +27,10 @@ import Classrooms from "./pages/admin/Classrooms";
 import AdminBookings from "./pages/admin/AdminBookings";
 import BookingDetail from "./pages/admin/BookingDetail";
 import Users from "./pages/admin/Users";
+import LiveDashboard from "./pages/admin/LiveDashboard";
+import Automation from "./pages/admin/Automation";
+import Devices from "./pages/admin/Devices";
+import ActivityLogs from "./pages/admin/ActivityLogs";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -163,6 +167,39 @@ const App = () => (
             element={
               <ProtectedRoute allowedRoles={["admin"]}>
                 <Users />
+              </ProtectedRoute>
+            } 
+          />
+          
+          <Route 
+            path="/admin/live" 
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <LiveDashboard />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/automation" 
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <Automation />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/devices" 
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <Devices />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/logs" 
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <ActivityLogs />
               </ProtectedRoute>
             } 
           />

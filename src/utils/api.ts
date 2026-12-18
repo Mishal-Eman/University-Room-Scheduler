@@ -2,18 +2,43 @@ import { Building, Classroom, Booking, User, AvailabilityResponse } from './type
 
 // Get the API URL from environment or use the default
 const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === 'true';
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Utility functions
 const getToken = () => localStorage.getItem('token');
 
 const handleResponse = async (response: Response) => {
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'An error occurred');
+    let message = 'An error occurred';
+    try {
+      const error = await response.json();
+      message = error.error || message;
+    } catch {
+      /* no JSON body */
+    }
+    if (response.status === 401 || response.status === 403) {
+      if (message === 'Invalid token' || message === 'Access denied' || message === 'Account is not active') {
+        // Token expired or role changed: ask the app to sign out on the next navigation
+        window.dispatchEvent(new CustomEvent('auth-error', { detail: message }));
+      }
+    }
+    throw new Error(message);
   }
+  if (response.status === 204) return undefined;
   return response.json();
 };
+
+// Generic authenticated request used by the smart room endpoints
+export async function request<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = getToken();
+  if (!token) throw new Error('No token found');
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return handleResponse(response);
+}
 
 // API endpoints
 const api = {

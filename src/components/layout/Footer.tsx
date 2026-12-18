@@ -7,14 +7,13 @@ const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-umblue text-white py-8 mt-auto">
+    <footer className="bg-umgreen-dark text-white py-10 mt-auto border-t-4 border-umgold">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Logo className="h-10 bg-white rounded-lg" />
-              <span className="font-heading font-semibold text-lg">
-                UM Surabaya
+              <span className="rounded-lg bg-white px-3 py-2 shadow-soft">
+                <Logo className="h-9" />
               </span>
             </div>
             <p className="text-sm text-gray-300">

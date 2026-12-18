@@ -146,7 +146,7 @@ const Settings: React.FC = () => {
                 <div className="pt-4 flex justify-end">
                   <Button 
                     onClick={handleSave}
-                    className="bg-umblue hover:bg-umblue-light"
+                    className="bg-umgreen hover:bg-umgreen-light"
                   >
                     Save Preferences
                   </Button>
@@ -280,7 +280,7 @@ const Settings: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div 
                       className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                        theme === 'light' ? 'border-umblue bg-blue-50/30' : ''
+                        theme === 'light' ? 'border-umgreen bg-umgreen/5' : ''
                       }`}
                       onClick={() => handleThemeChange('light')}
                     >
@@ -288,7 +288,7 @@ const Settings: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <p className="font-medium">Light</p>
                         <div className={`h-4 w-4 rounded-full ${
-                          theme === 'light' ? 'bg-umblue' : 'border border-border'
+                          theme === 'light' ? 'bg-umgreen' : 'border border-border'
                         }`}>
                           {theme === 'light' && <Check className="h-4 w-4 text-white" />}
                         </div>
@@ -297,7 +297,7 @@ const Settings: React.FC = () => {
                     
                     <div 
                       className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                        theme === 'dark' ? 'border-umblue bg-blue-50/30' : ''
+                        theme === 'dark' ? 'border-umgreen bg-umgreen/5' : ''
                       }`}
                       onClick={() => handleThemeChange('dark')}
                     >
@@ -305,7 +305,7 @@ const Settings: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <p className="font-medium">Dark</p>
                         <div className={`h-4 w-4 rounded-full ${
-                          theme === 'dark' ? 'bg-umblue' : 'border border-border'
+                          theme === 'dark' ? 'bg-umgreen' : 'border border-border'
                         }`}>
                           {theme === 'dark' && <Check className="h-4 w-4 text-white" />}
                         </div>
@@ -314,7 +314,7 @@ const Settings: React.FC = () => {
                     
                     <div 
                       className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                        theme === 'system' ? 'border-umblue bg-blue-50/30' : ''
+                        theme === 'system' ? 'border-umgreen bg-umgreen/5' : ''
                       }`}
                       onClick={() => handleThemeChange('system')}
                     >
@@ -322,7 +322,7 @@ const Settings: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <p className="font-medium">System</p>
                         <div className={`h-4 w-4 rounded-full ${
-                          theme === 'system' ? 'bg-umblue' : 'border border-border'
+                          theme === 'system' ? 'bg-umgreen' : 'border border-border'
                         }`}>
                           {theme === 'system' && <Check className="h-4 w-4 text-white" />}
                         </div>
@@ -334,7 +334,7 @@ const Settings: React.FC = () => {
                 <div className="pt-4 flex justify-end">
                   <Button 
                     onClick={handleSave}
-                    className="bg-umblue hover:bg-umblue-light"
+                    className="bg-umgreen hover:bg-umgreen-light"
                   >
                     Save Preferences
                   </Button>

@@ -299,7 +299,7 @@ const AdminBookings: React.FC = () => {
           <div className="mt-4 md:mt-0">
             <Button
               onClick={handleBlockRoomClick}
-              className="bg-umblue hover:bg-umblue-light btn-hover"
+              className="bg-umgreen hover:bg-umgreen-light btn-hover"
             >
               <Ban className="mr-2 h-4 w-4" />
               Block Room
@@ -321,7 +321,7 @@ const AdminBookings: React.FC = () => {
                 <input
                   type="text"
                   placeholder="Search by purpose or teacher..."
-                  className="w-full pl-9 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-umblue focus:border-transparent"
+                  className="w-full pl-9 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-umgreen focus:border-transparent"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -657,7 +657,7 @@ const AdminBookings: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-umblue hover:bg-umblue-light"
+                  className="bg-umgreen hover:bg-umgreen-light"
                 >
                   {isSubmitting ? <LoadingSpinner size="sm" /> : "Block Room"}
                 </Button>

@@ -2,8 +2,7 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,13 +12,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
-import { Menu, X, LogOut, User, Settings } from "lucide-react";
+import { Menu, X, LogOut, User, Settings, ChevronDown } from "lucide-react";
 import Logo from "./Logo";
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // Active link gets a gold underline, like the Cybercampus portal accents
+  const navCls = (to: string) =>
+    `py-1 border-b-2 transition-colors ${pathname === to || pathname.startsWith(to + "/") ? "border-umgold text-umgreen font-semibold" : "border-transparent text-umgreen/80 hover:text-umgreen"}`;
 
   const handleLogout = async () => {
     await logout();
@@ -27,12 +30,17 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 w-full bg-white/80 backdrop-blur-md border-b border-border z-50">
-      <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
-          <Logo className="h-10" />
-          <span className="font-heading font-semibold text-lg text-umblue hidden sm:inline-block">
-            UM Surabaya Room Scheduler
+    <header className="sticky top-0 w-full bg-white/95 backdrop-blur-md shadow-soft z-50">
+      <div className="h-1 bg-gradient-to-r from-umgreen via-umgreen-light to-umgold" />
+      <div className="container mx-auto px-4 py-2 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-3">
+          <Logo className="h-11" />
+          <span className="hidden lg:flex items-center gap-3">
+            <span className="h-8 w-px bg-border" />
+            <span className="leading-tight">
+              <span className="block font-heading font-semibold text-umgreen">Room Scheduler</span>
+              <span className="block text-xs text-muted-foreground">Smart Classroom System</span>
+            </span>
           </span>
         </Link>
 
@@ -42,28 +50,39 @@ const Navbar: React.FC = () => {
             <>
               {user.role === "admin" ? (
                 <>
-                  <Link to="/admin/dashboard" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/admin/dashboard" className={navCls("/admin/dashboard")}>
                     Dashboard
                   </Link>
-                  <Link to="/admin/buildings" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/admin/buildings" className={navCls("/admin/buildings")}>
                     Buildings
                   </Link>
-                  <Link to="/admin/bookings" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/admin/bookings" className={navCls("/admin/bookings")}>
                     All Bookings
                   </Link>
-                  <Link to="/admin/users" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/admin/users" className={navCls("/admin/users")}>
                     Users
                   </Link>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger className={`flex items-center gap-1 outline-none py-1 border-b-2 transition-colors ${["/admin/live", "/admin/automation", "/admin/devices", "/admin/logs"].some((x) => pathname.startsWith(x)) ? "border-umgold text-umgreen font-semibold" : "border-transparent text-umgreen/80 hover:text-umgreen"}`}>
+                      Smart Rooms <ChevronDown className="h-4 w-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onClick={() => navigate("/admin/live")}>Live dashboard</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate("/admin/automation")}>Automation</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate("/admin/devices")}>Devices and faults</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate("/admin/logs")}>Activity logs</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </>
               ) : (
                 <>
-                  <Link to="/dashboard" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/dashboard" className={navCls("/dashboard")}>
                     Dashboard
                   </Link>
-                  <Link to="/book" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/book" className={navCls("/book")}>
                     Book Room
                   </Link>
-                  <Link to="/my-bookings" className="text-umblue hover:text-umblue-light transition-colors">
+                  <Link to="/my-bookings" className={navCls("/my-bookings")}>
                     My Bookings
                   </Link>
                 </>
@@ -76,9 +95,9 @@ const Navbar: React.FC = () => {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Avatar className="cursor-pointer">
+                <Avatar className="cursor-pointer ring-2 ring-umgold/60 ring-offset-2 transition-shadow hover:ring-umgold">
                   <AvatarImage src={user.avatar} />
-                  <AvatarFallback className="bg-umblue text-white">
+                  <AvatarFallback className="bg-umgreen text-white">
                     {user.name.substring(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -88,6 +107,7 @@ const Navbar: React.FC = () => {
                   <div>
                     <p className="font-medium">{user.name}</p>
                     <p className="text-sm text-muted-foreground">{user.email}</p>
+                    <span className="mt-1 inline-block rounded-full bg-umgreen-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-umgreen">{user.role === "admin" ? "Administrator" : "Lecturer"}</span>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -112,7 +132,7 @@ const Navbar: React.FC = () => {
                 <Button variant="outline" className="btn-hover">Log in</Button>
               </Link>
               <Link to="/register">
-                <Button className="bg-umblue hover:bg-umblue-light btn-hover">Register</Button>
+                <Button className="bg-umgreen hover:bg-umgreen-light btn-hover">Register</Button>
               </Link>
             </div>
           )}
@@ -164,6 +184,34 @@ const Navbar: React.FC = () => {
                       onClick={() => setIsOpen(false)}
                     >
                       Users
+                    </Link>
+                    <Link 
+                      to="/admin/live" 
+                      className="py-2 px-3 rounded-md hover:bg-muted transition-colors"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Smart Rooms: Live
+                    </Link>
+                    <Link 
+                      to="/admin/automation" 
+                      className="py-2 px-3 rounded-md hover:bg-muted transition-colors"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Automation
+                    </Link>
+                    <Link 
+                      to="/admin/devices" 
+                      className="py-2 px-3 rounded-md hover:bg-muted transition-colors"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Devices and faults
+                    </Link>
+                    <Link 
+                      to="/admin/logs" 
+                      className="py-2 px-3 rounded-md hover:bg-muted transition-colors"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Activity logs
                     </Link>
                   </>
                 ) : (

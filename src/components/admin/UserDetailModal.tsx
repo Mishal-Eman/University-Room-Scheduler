@@ -82,7 +82,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             <Avatar className="h-8 w-8">
               <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback className="bg-umblue text-white">
+              <AvatarFallback className="bg-umgreen text-white">
                 {user.name.substring(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
@@ -219,7 +219,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
               {!viewOnly && (
                 <Button 
                   type="submit" 
-                  className="bg-umblue hover:bg-umblue-light"
+                  className="bg-umgreen hover:bg-umgreen-light"
                   disabled={isSubmitting}
                 >
                   Save Changes

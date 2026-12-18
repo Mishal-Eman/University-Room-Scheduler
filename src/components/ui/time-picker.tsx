@@ -114,7 +114,7 @@ const TimePicker: React.FC<TimePickerProps> = ({
                 tabIndex={0}
                 className={cn(
                   "px-4 py-2 cursor-pointer hover:bg-muted transition-colors",
-                  time === value && "bg-umblue text-white hover:bg-umblue-light"
+                  time === value && "bg-umgreen text-white hover:bg-umgreen-light"
                 )}
               >
                 {time}

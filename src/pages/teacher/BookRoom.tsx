@@ -10,7 +10,6 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Form,
@@ -37,7 +36,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import TimePicker from "@/components/ui/time-picker";
+import { Page, PageHeader, Section, EmptyState } from "@/components/common/kit";
+import { cn } from "@/lib/utils";
+import { durationLabel } from "@/lib/booking";
 import { useBuildings } from "@/hooks/useBuildings";
 import { useBookings } from "@/hooks/useBookings";
 import { useAuth } from "@/hooks/useAuth";
@@ -49,7 +50,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Building, Classroom, TimeSlot } from "@/utils/types";
 import { format } from "date-fns";
-import { CalendarIcon, Clock, Check, X } from "lucide-react";
+import { CalendarIcon, Clock, Check, MapPin, Users, Projector, Snowflake, Monitor, Info, Hourglass } from "lucide-react";
 
 // Form validation schema
 const bookingSchema = z.object({
@@ -75,60 +76,59 @@ const bookingSchema = z.object({
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
 
+const Step: React.FC<{ n: number; title: string; hint?: string; children: React.ReactNode }> = ({ n, title, hint, children }) => (
+  <section className="rounded-2xl border border-border/70 bg-white p-5 shadow-soft">
+    <div className="mb-4 flex items-center gap-3">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-umgreen font-heading text-sm font-semibold text-white">{n}</span>
+      <div><h2 className="font-heading text-base font-semibold leading-tight">{title}</h2>{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</div>
+    </div>
+    {children}
+  </section>
+);
+
 const BookRoom: React.FC = () => {
   const { buildings, classrooms, loading: buildingsLoading, fetchBuildings, fetchClassrooms } = useBuildings();
   const { checkAvailability, createBooking, loading: bookingsLoading } = useBookings();
   const { user } = useAuth();
   const navigate = useNavigate();
-  
-  const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
+
   const [selectedClassroom, setSelectedClassroom] = useState<Classroom | null>(null);
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [availabilityData, setAvailabilityData] = useState<TimeSlot[]>([]);
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [booking, setBooking] = useState<BookingFormValues | null>(null);
-  
+
   const form = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
-    defaultValues: {
-      buildingId: "",
-      classroomId: "",
-      date: new Date(),
-      startTime: "",
-      endTime: "",
-      purpose: "",
-    },
+    defaultValues: { buildingId: "", classroomId: "", date: new Date(), startTime: "", endTime: "", purpose: "" },
   });
-  
-  // Fetch buildings on mount
+
+  const buildingId = form.watch("buildingId");
+  const classroomId = form.watch("classroomId");
+  const date = form.watch("date");
+  const startTime = form.watch("startTime");
+  const endTime = form.watch("endTime");
+
+  useEffect(() => { fetchBuildings(); }, []);
+
+  // Auto-select when only one building exists
   useEffect(() => {
-    fetchBuildings();
-  }, []);
-  
-  // When building is selected, fetch its classrooms
+    if (buildings.length === 1 && !buildingId) form.setValue("buildingId", buildings[0].id);
+  }, [buildings]);
+
+  useEffect(() => { if (buildingId) fetchClassrooms(buildingId); }, [buildingId]);
+
   useEffect(() => {
-    if (form.watch("buildingId")) {
-      fetchClassrooms(form.watch("buildingId"));
-    }
-  }, [form.watch("buildingId")]);
-  
-  // Check availability when necessary parameters change
-  useEffect(() => {
-    const classroomId = form.watch("classroomId");
-    const date = form.watch("date");
-    
     if (classroomId && date) {
-      const formattedDate = format(date, "yyyy-MM-dd");
-      handleCheckAvailability(classroomId, formattedDate);
+      form.setValue("startTime", ""); form.setValue("endTime", "");
+      loadAvailability(classroomId, format(date, "yyyy-MM-dd"));
     }
-  }, [form.watch("classroomId"), form.watch("date")]);
-  
-  // Handle check availability
-  const handleCheckAvailability = async (classroomId: string, date: string) => {
+  }, [classroomId, date?.toDateString()]);
+
+  const loadAvailability = async (cid: string, d: string) => {
     try {
       setIsCheckingAvailability(true);
-      const data = await checkAvailability(classroomId, date);
+      const data = await checkAvailability(cid, d);
       setAvailabilityData(data.timeSlots);
       setSelectedClassroom(data.classroom);
     } catch (error) {
@@ -137,15 +137,41 @@ const BookRoom: React.FC = () => {
       setIsCheckingAvailability(false);
     }
   };
-  
+
+  const isPastSlot = (slot: TimeSlot) => {
+    if (!date || format(date, "yyyy-MM-dd") !== format(new Date(), "yyyy-MM-dd")) return false;
+    const now = format(new Date(), "HH:mm");
+    return slot.start < now;
+  };
+  const slotFree = (s: TimeSlot) => s.isAvailable && !isPastSlot(s);
+
+  /** Tap a slot to start, tap a later slot to extend, tap the only selected slot again to clear. */
+  const handleSlot = (slot: TimeSlot) => {
+    if (!slotFree(slot)) return;
+    const set = (st: string, en: string) => {
+      form.setValue("startTime", st, { shouldValidate: true });
+      form.setValue("endTime", en, { shouldValidate: true });
+      form.clearErrors(["startTime", "endTime"]);
+    };
+    if (startTime && endTime && slot.start === startTime && slot.end === endTime) { set("", ""); return; }
+    if (!startTime || slot.start < startTime) { set(slot.start, slot.end); return; }
+    const range = availabilityData.filter((s) => s.start >= startTime && s.end <= slot.end);
+    if (range.length && range.every(slotFree)) set(startTime, slot.end);
+    else set(slot.start, slot.end);
+  };
+  const inRange = (s: TimeSlot) => !!startTime && !!endTime && s.start >= startTime && s.end <= endTime;
+
   const onSubmit = (values: BookingFormValues) => {
+    if (values.startTime >= values.endTime) {
+      form.setError("endTime", { type: "manual", message: "End time must be after start time" });
+      return;
+    }
     setBooking(values);
     setConfirmDialogOpen(true);
   };
-  
+
   const handleConfirmBooking = async () => {
     if (!booking || !user) return;
-    
     try {
       const newBooking = await createBooking({
         classroomId: booking.classroomId,
@@ -156,10 +182,8 @@ const BookRoom: React.FC = () => {
         startTime: booking.startTime,
         endTime: booking.endTime,
         purpose: booking.purpose,
-        status: "confirmed",
       });
-      
-      toast.success("Room booked successfully!");
+      toast.success(newBooking?.status === "confirmed" ? "Room booked successfully!" : "Booking request sent. An admin will confirm it.");
       setConfirmDialogOpen(false);
       navigate("/my-bookings");
     } catch (error: any) {
@@ -167,370 +191,182 @@ const BookRoom: React.FC = () => {
       setConfirmDialogOpen(false);
     }
   };
-  
-  const isTimeSlotAvailable = (startTime: string, endTime: string) => {
-    if (!availabilityData.length) return false;
-    
-    // For simplicity, just check if all time slots between start and end are available
-    const relevantSlots = availabilityData.filter(slot => 
-      (slot.start >= startTime && slot.start < endTime) ||
-      (slot.end > startTime && slot.end <= endTime) ||
-      (slot.start <= startTime && slot.end >= endTime)
-    );
-    
-    return relevantSlots.every(slot => slot.isAvailable);
-  };
-  
-  const validateTimeRange = () => {
-    const startTime = form.watch("startTime");
-    const endTime = form.watch("endTime");
-    
-    if (!startTime || !endTime) return true;
-    
-    // Check if end time is after start time
-    if (startTime >= endTime) {
-      form.setError("endTime", {
-        type: "manual",
-        message: "End time must be after start time",
-      });
-      return false;
-    }
-    
-    // Check if the time slot is available
-    if (!isTimeSlotAvailable(startTime, endTime)) {
-      form.setError("startTime", {
-        type: "manual",
-        message: "This time slot is not available",
-      });
-      form.setError("endTime", {
-        type: "manual",
-        message: "This time slot is not available",
-      });
-      return false;
-    }
-    
-    return true;
-  };
-  
-  const loading = buildingsLoading || bookingsLoading || isCheckingAvailability;
+
+  const loading = buildingsLoading || bookingsLoading;
+  const room = selectedClassroom ?? classrooms.find((c) => c.id === classroomId) ?? null;
+  const buildingName = buildings.find((b) => b.id === buildingId)?.name;
+  const freeCount = availabilityData.filter(slotFree).length;
+  const missing = !classroomId ? "Choose a room" : !startTime ? "Pick a time" : form.watch("purpose").trim().length < 3 ? "Add a purpose" : "";
 
   return (
     <Layout>
-      <div className="container max-w-screen-xl mx-auto py-8 px-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Book a Classroom</h1>
-            <p className="text-gray-600 mt-1">Select a room and time for your next class</p>
-          </div>
-        </div>
+      <Page wide>
+        <PageHeader eyebrow="New booking" title="Book a classroom" description="Choose a room, tap the times you need, and send your request. An admin confirms it shortly after." />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Form Section */}
-          <div className="lg:col-span-2">
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle>Booking Details</CardTitle>
-                <CardDescription>
-                  Fill in the details to book a classroom
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
-                        control={form.control}
-                        name="buildingId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Building</FormLabel>
-                            <Select
-                              disabled={loading}
-                              onValueChange={(value) => {
-                                field.onChange(value);
-                                form.setValue("classroomId", "");
-                              }}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select building" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {buildings.map((building) => (
-                                  <SelectItem key={building.id} value={building.id}>
-                                    {building.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="classroomId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Classroom</FormLabel>
-                            <Select
-                              disabled={loading || !form.watch("buildingId")}
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select classroom" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {classrooms.map((classroom) => (
-                                  <SelectItem key={classroom.id} value={classroom.id}>
-                                    {classroom.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="date"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Date</FormLabel>
-                          <div className="grid gap-2">
-                            <div className="flex items-center gap-2 rounded-md border p-2">
-                              <CalendarIcon className="h-4 w-4 opacity-50" />
-                              <span>
-                                {field.value ? (
-                                  format(field.value, "PPP")
-                                ) : (
-                                  <span className="text-muted-foreground">
-                                    Pick a date
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-                            <div className="bg-white p-3 rounded-md border">
-                              <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={(date) => {
-                                  if (date) {
-                                    field.onChange(date);
-                                  }
-                                }}
-                                disabled={(date) => {
-                                  // Disable past dates
-                                  const today = new Date();
-                                  today.setHours(0, 0, 0, 0);
-                                  return date < today;
-                                }}
-                                className="rounded-md"
-                              />
-                            </div>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormField
-                        control={form.control}
-                        name="startTime"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Start Time</FormLabel>
-                            <FormControl>
-                              <TimePicker
-                                value={field.value}
-                                onChange={value => {
-                                  field.onChange(value);
-                                  form.clearErrors("startTime");
-                                  validateTimeRange();
-                                }}
-                                minTime="08:00"
-                                maxTime="19:30"
-                                interval={30}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="endTime"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>End Time</FormLabel>
-                            <FormControl>
-                              <TimePicker
-                                value={field.value}
-                                onChange={value => {
-                                  field.onChange(value);
-                                  form.clearErrors("endTime");
-                                  validateTimeRange();
-                                }}
-                                minTime="08:30"
-                                maxTime="20:00"
-                                interval={30}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="purpose"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Purpose</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Enter the purpose of your booking"
-                              className="resize-none"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <Button 
-                      type="submit"
-                      className="w-full bg-umblue hover:bg-umblue-light"
-                      disabled={loading}
-                    >
-                      {loading ? <LoadingSpinner size="sm" /> : "Book Room"}
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Availability Section */}
-          <div>
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle>Room Availability</CardTitle>
-                <CardDescription>
-                  {selectedClassroom 
-                    ? `Availability for ${selectedClassroom.name}` 
-                    : "Select a classroom to view availability"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isCheckingAvailability ? (
-                  <LoadingSpinner />
-                ) : availabilityData.length > 0 ? (
-                  <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 scrollable-time-picker">
-                    {availabilityData.map((slot, index) => (
-                      <div
-                        key={index}
-                        className={`flex justify-between items-center p-2 rounded-md ${
-                          slot.isAvailable
-                            ? "bg-green-50 border border-green-200"
-                            : "bg-red-50 border border-red-200"
-                        }`}
-                      >
-                        <div className="flex items-center">
-                          <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-                          <span>{`${slot.start} - ${slot.end}`}</span>
-                        </div>
-                        <div>
-                          {slot.isAvailable ? (
-                            <span className="flex items-center text-green-600 text-sm">
-                              <Check className="h-4 w-4 mr-1" />
-                              Available
-                            </span>
-                          ) : (
-                            <span className="flex items-center text-red-600 text-sm">
-                              <X className="h-4 w-4 mr-1" />
-                              Booked
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground">
-                      {form.watch("classroomId")
-                        ? "No availability data found"
-                        : "Select a classroom to view availability"}
-                    </p>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-[1fr_340px]">
+            <div className="space-y-6">
+              <Step n={1} title="Room" hint="Where do you need to teach?">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField control={form.control} name="buildingId" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Building</FormLabel>
+                      <Select disabled={loading} value={field.value} onValueChange={(v) => { field.onChange(v); form.setValue("classroomId", ""); setAvailabilityData([]); setSelectedClassroom(null); }}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select building" /></SelectTrigger></FormControl>
+                        <SelectContent>{buildings.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="classroomId" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Classroom</FormLabel>
+                      <Select disabled={loading || !buildingId} value={field.value} onValueChange={field.onChange}>
+                        <FormControl><SelectTrigger><SelectValue placeholder={buildingId ? "Select classroom" : "Choose a building first"} /></SelectTrigger></FormControl>
+                        <SelectContent>{classrooms.map((c) => <SelectItem key={c.id} value={c.id}>{c.name} ({c.capacity} seats)</SelectItem>)}</SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+                {room && (
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-umgreen-50 px-2.5 py-1 text-umgreen-dark"><Users className="h-3.5 w-3.5" />{room.capacity} seats</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-umgreen-50 px-2.5 py-1 text-umgreen-dark"><MapPin className="h-3.5 w-3.5" />Floor {room.floor}</span>
+                    {room.hasProjector && <span className="inline-flex items-center gap-1 rounded-full bg-umgreen-50 px-2.5 py-1 text-umgreen-dark"><Projector className="h-3.5 w-3.5" />Projector</span>}
+                    {room.hasAC && <span className="inline-flex items-center gap-1 rounded-full bg-umgreen-50 px-2.5 py-1 text-umgreen-dark"><Snowflake className="h-3.5 w-3.5" />Air conditioning</span>}
+                    {room.isComputerLab && <span className="inline-flex items-center gap-1 rounded-full bg-umgreen-50 px-2.5 py-1 text-umgreen-dark"><Monitor className="h-3.5 w-3.5" />Computer lab</span>}
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+              </Step>
 
-        {/* Confirmation Dialog */}
+              <Step n={2} title="Date and time" hint="Tap a start slot, then tap a later slot to extend">
+                <div className="grid gap-6 md:grid-cols-[auto_1fr]">
+                  <FormField control={form.control} name="date" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <div className="rounded-xl border border-border/70 p-2">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(d) => { if (d) field.onChange(d); }}
+                          disabled={(d) => { const t = new Date(); t.setHours(0, 0, 0, 0); return d < t; }}
+                        />
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <div>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium">{date ? format(date, "EEEE, d MMMM") : "Pick a date"}</p>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm border border-umgreen/40 bg-white" />Free</span>
+                        <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-umgreen" />Selected</span>
+                        <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-slate-200" />Taken</span>
+                      </div>
+                    </div>
+                    {!classroomId ? (
+                      <EmptyState icon={Clock} title="Choose a room first" description="Available times appear here." className="py-8" />
+                    ) : isCheckingAvailability ? (
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 12 }).map((_, i) => <div key={i} className="h-11 animate-pulse rounded-lg bg-muted" />)}</div>
+                    ) : availabilityData.length === 0 ? (
+                      <EmptyState icon={Clock} title="No time slots found" className="py-8" />
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label="Time slots">
+                          {availabilityData.map((slot) => {
+                            const free = slotFree(slot);
+                            const sel = inRange(slot);
+                            return (
+                              <button
+                                type="button"
+                                key={slot.start}
+                                data-slot={slot.start}
+                                disabled={!free}
+                                aria-pressed={sel}
+                                onClick={() => handleSlot(slot)}
+                                title={free ? `${slot.start} to ${slot.end}` : slot.booking ? "Already booked" : "Not available"}
+                                className={cn(
+                                  "h-11 rounded-lg border text-sm font-medium transition-all",
+                                  sel ? "border-umgreen bg-umgreen text-white shadow-soft"
+                                    : free ? "border-umgreen/30 bg-white text-foreground hover:border-umgreen hover:bg-umgreen-50"
+                                    : "cursor-not-allowed border-transparent bg-slate-100 text-slate-400 line-through decoration-slate-300"
+                                )}
+                              >
+                                {slot.start}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="mt-3 text-xs text-muted-foreground">{freeCount} of {availabilityData.length} half-hour slots are free on this day.</p>
+                      </>
+                    )}
+                    {(form.formState.errors.startTime || form.formState.errors.endTime) && classroomId && !startTime && (
+                      <p className="mt-2 text-sm font-medium text-destructive">Please select a start and end time</p>
+                    )}
+                    {form.formState.errors.endTime?.type === "manual" && <p className="mt-2 text-sm font-medium text-destructive">{form.formState.errors.endTime.message}</p>}
+                  </div>
+                </div>
+              </Step>
+
+              <Step n={3} title="Purpose" hint="What will the room be used for?">
+                <FormField control={form.control} name="purpose" render={({ field }) => (
+                  <FormItem>
+                    <FormControl><Textarea placeholder="For example: Algorithms lecture, class 3B" className="resize-none" rows={3} {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </Step>
+            </div>
+
+            {/* Summary */}
+            <aside className="lg:sticky lg:top-24 lg:self-start">
+              <div className="rounded-2xl border border-border/70 bg-white shadow-card">
+                <div className="rounded-t-2xl bg-gradient-to-r from-umgreen-dark to-umgreen px-5 py-4 text-white">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-umgold-light">Your booking</p>
+                  <p className="font-heading text-lg font-semibold">{room ? room.name : "No room selected"}</p>
+                  {buildingName && <p className="text-sm text-white/80">{buildingName}</p>}
+                </div>
+                <dl className="space-y-3 p-5 text-sm">
+                  <div className="flex items-start gap-3"><CalendarIcon className="mt-0.5 h-4 w-4 text-umgreen" /><div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{date ? format(date, "EEE, d MMM yyyy") : "-"}</dd></div></div>
+                  <div className="flex items-start gap-3"><Clock className="mt-0.5 h-4 w-4 text-umgreen" /><div><dt className="text-xs text-muted-foreground">Time</dt><dd className="font-medium">{startTime && endTime ? `${startTime} to ${endTime} (${durationLabel(startTime, endTime)})` : "Not selected"}</dd></div></div>
+                  <div className="flex items-start gap-3"><Info className="mt-0.5 h-4 w-4 text-umgreen" /><div><dt className="text-xs text-muted-foreground">Purpose</dt><dd className="font-medium">{form.watch("purpose") || "-"}</dd></div></div>
+                </dl>
+                <div className="space-y-3 border-t border-border/60 p-5">
+                  <div className="flex gap-2 rounded-lg bg-umgold/10 p-3 text-xs text-umgreen-dark"><Hourglass className="mt-0.5 h-4 w-4 shrink-0" />Requests start as awaiting approval until an admin confirms.</div>
+                  <Button type="submit" className="w-full bg-umgreen hover:bg-umgreen-dark" disabled={loading || isCheckingAvailability}>
+                    {loading ? <LoadingSpinner size="sm" /> : "Book Room"}
+                  </Button>
+                  {missing && <p className="text-center text-xs text-muted-foreground">{missing} to continue</p>}
+                </div>
+              </div>
+            </aside>
+          </form>
+        </Form>
+
         <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Confirm Booking</DialogTitle>
-              <DialogDescription>
-                Please review your booking details before confirming.
-              </DialogDescription>
+              <DialogDescription>Please review your booking details before confirming.</DialogDescription>
             </DialogHeader>
-            
             {booking && (
-              <div className="space-y-4 py-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="font-medium">Room:</div>
-                  <div>
-                    {selectedClassroom?.name} {/* This should show the actual room name */}
-                  </div>
-                  
-                  <div className="font-medium">Date:</div>
-                  <div>{format(booking.date, "EEEE, MMMM d, yyyy")}</div>
-                  
-                  <div className="font-medium">Time:</div>
-                  <div>{`${booking.startTime} - ${booking.endTime}`}</div>
-                  
-                  <div className="font-medium">Purpose:</div>
-                  <div>{booking.purpose}</div>
-                </div>
-              </div>
+              <dl className="grid grid-cols-[90px_1fr] gap-x-3 gap-y-2 rounded-xl bg-umgreen-50/60 p-4 text-sm">
+                <dt className="text-muted-foreground">Room</dt><dd className="font-medium">{room?.name}{buildingName ? `, ${buildingName}` : ""}</dd>
+                <dt className="text-muted-foreground">Date</dt><dd className="font-medium">{format(booking.date, "EEEE, MMMM d, yyyy")}</dd>
+                <dt className="text-muted-foreground">Time</dt><dd className="font-medium">{`${booking.startTime} - ${booking.endTime}`} ({durationLabel(booking.startTime, booking.endTime)})</dd>
+                <dt className="text-muted-foreground">Purpose</dt><dd className="font-medium">{booking.purpose}</dd>
+              </dl>
             )}
-            
             <DialogFooter>
-              <Button 
-                variant="outline" 
-                onClick={() => setConfirmDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button 
-                className="bg-umblue hover:bg-umblue-light" 
-                onClick={handleConfirmBooking}
-                disabled={loading}
-              >
+              <Button variant="outline" onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
+              <Button className="bg-umgreen hover:bg-umgreen-dark" onClick={handleConfirmBooking} disabled={loading}>
                 {loading ? <LoadingSpinner size="sm" /> : "Confirm Booking"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Page>
     </Layout>
   );
 };

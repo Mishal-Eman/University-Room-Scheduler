@@ -39,7 +39,7 @@ const NotFound = () => {
           
           <Button 
             onClick={() => navigate("/")}
-            className="bg-umblue hover:bg-umblue-light flex items-center gap-2"
+            className="bg-umgreen hover:bg-umgreen-light flex items-center gap-2"
           >
             <Home className="h-4 w-4" />
             Return to Home

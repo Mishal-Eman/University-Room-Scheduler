@@ -123,12 +123,12 @@ const Profile: React.FC = () => {
                       src={avatarPreview || user?.avatar} 
                       alt={user?.name} 
                     />
-                    <AvatarFallback className="bg-umblue text-white text-xl">
+                    <AvatarFallback className="bg-umgreen text-white text-xl">
                       {user?.name?.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   {isEditing && (
-                    <div className="absolute bottom-0 right-0 bg-umblue rounded-full p-1 cursor-pointer">
+                    <div className="absolute bottom-0 right-0 bg-umgreen rounded-full p-1 cursor-pointer">
                       <Camera className="h-4 w-4 text-white" />
                     </div>
                   )}
@@ -317,7 +317,7 @@ const Profile: React.FC = () => {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-umblue hover:bg-umblue-light"
+                          className="bg-umgreen hover:bg-umgreen-light"
                         >
                           Save Changes
                         </Button>
@@ -326,7 +326,7 @@ const Profile: React.FC = () => {
                       <Button 
                         type="button" 
                         onClick={() => setIsEditing(true)}
-                        className="bg-umblue hover:bg-umblue-light ml-auto"
+                        className="bg-umgreen hover:bg-umgreen-light ml-auto"
                       >
                         Edit Profile
                       </Button>

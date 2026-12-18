@@ -7,16 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Building2, ChevronRight, MapPin, Building, Users } from "lucide-react";
 import LoadingSpinner from "@/components/ui/loading-spinner";
-import { Building as BuildingType } from "@/utils/types";
+import { Building as BuildingType, Classroom as ClassroomType } from "@/utils/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { mockClassrooms } from "@/utils/mockData";
 
 const Buildings = () => {
-  const { buildings, loading, fetchBuildings } = useBuildings();
+  const { buildings, classrooms, loading, fetchBuildings, fetchClassrooms } = useBuildings();
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     fetchBuildings();
+    fetchClassrooms();
   }, []);
 
   const filteredBuildings = buildings.filter(building =>
@@ -37,7 +37,7 @@ const Buildings = () => {
             <input
               type="text"
               placeholder="Search buildings..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-umgreen dark:bg-gray-800 dark:border-gray-700 dark:text-white"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -66,7 +66,7 @@ const Buildings = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredBuildings.map((building) => (
-                  <BuildingCard key={building.id} building={building} />
+                  <BuildingCard key={building.id} building={building} classrooms={classrooms} />
                 ))}
               </div>
             )}
@@ -77,14 +77,14 @@ const Buildings = () => {
   );
 };
 
-const BuildingCard = ({ building }: { building: BuildingType }) => {
-  const classroomsInBuilding = mockClassrooms.filter(classroom => classroom.buildingId === building.id);
+const BuildingCard = ({ building, classrooms }: { building: BuildingType; classrooms: ClassroomType[] }) => {
+  const classroomsInBuilding = classrooms.filter(classroom => classroom.buildingId === building.id);
   
   return (
     <Card className="h-full flex flex-col hover:shadow-lg transition-shadow duration-300">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2">
-          <Building className="h-5 w-5 text-blue-600" />
+          <Building className="h-5 w-5 text-umgreen" />
           {building.name}
         </CardTitle>
         <CardDescription className="flex items-center gap-1">
@@ -102,7 +102,7 @@ const BuildingCard = ({ building }: { building: BuildingType }) => {
             <p className="text-sm text-gray-600 dark:text-gray-400">{building.description}</p>
           )}
           <div className="pt-2">
-            <Badge variant="outline" className="bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border-blue-200 dark:border-blue-800">
+            <Badge variant="outline" className="bg-umgreen-50 text-umgreen border-umgreen/20">
               <Users className="h-3 w-3 mr-1" />
               {classroomsInBuilding.length} Classrooms
             </Badge>
@@ -120,7 +120,7 @@ const BuildingCard = ({ building }: { building: BuildingType }) => {
           <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-xl">
-                <Building className="h-6 w-6 text-blue-600" />
+                <Building className="h-6 w-6 text-umgreen" />
                 {building.name}
               </DialogTitle>
             </DialogHeader>
